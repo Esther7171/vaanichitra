@@ -1,6 +1,7 @@
 {
   "fps": 60,
   "voice": "kokoro-american-female",
+  "music": "luxury",
   "brand": "YOUR BRAND",
   "colors": {"paper": "#F4F1EA", "ink": "#14213D", "accent": "#B8935A"},
   "scenes": [

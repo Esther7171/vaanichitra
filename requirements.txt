@@ -1,7 +1,16 @@
-edge-tts
-kokoro-onnx
-soundfile
-skia-python
-pillow
-numpy
-scipy
+# Minimum versions still allow Python 3.11. Newer releases of numpy, scipy and pillow drop older Pythons.
+# Voices
+edge-tts>=7.2
+kokoro-onnx>=0.5
+soundfile>=0.13
+# Drawing and sound
+skia-python>=144.0
+pillow>=11.0
+numpy>=2.0
+scipy>=1.14
+
+# Optional extras. Everything else works without them.
+# pymupdf>=1.24     brandkit.py, to read a brand out of a PDF
+# opencv-python     cutout.py, a second way to cut a product out of a busy photo
+# rembg             cutout.py, a third way, used only if its model file is already on the computer
+# yt-dlp            # optional: fetch a song from a web address for "music_file"

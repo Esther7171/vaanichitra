@@ -8,3 +8,4 @@ __pycache__/
 *.wav
 *.srt
 out/
+.pytest_cache/

@@ -35,12 +35,14 @@ import re
 import subprocess
 import sys
 import tempfile
+import unicodedata
 from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import quick_video  # noqa: E402
 import storyboard  # noqa: E402
+import voice as voice_tool  # noqa: E402
 
 PICTURE_TYPES = (".jpg", ".jpeg", ".png", ".webp", ".bmp")
 
@@ -60,15 +62,22 @@ def find_vault(note):
         here = up
 
 
+def same_name(name):
+    """Obsidian ignores capitals in links, and macOS may store accents differently. Compare like it does."""
+    return unicodedata.normalize("NFC", name).casefold()
+
+
 def find_picture(name, vault, note_folder):
     for start in (note_folder, vault):
         direct = os.path.join(start, name)
         if os.path.isfile(direct):
             return direct
+    want = same_name(os.path.basename(name))
     for root, dirs, files in os.walk(vault):
-        dirs[:] = [d for d in dirs if not d.startswith(".")]
-        if os.path.basename(name) in files:
-            return os.path.join(root, os.path.basename(name))
+        dirs[:] = sorted(d for d in dirs if not d.startswith("."))
+        for file in sorted(files):
+            if same_name(file) == want:
+                return os.path.join(root, file)
     return None
 
 
@@ -88,7 +97,7 @@ def plain(text):
 
 
 def extract(note, topic):
-    with open(note, encoding="utf-8") as f:
+    with open(note, encoding="utf-8-sig") as f:
         lines = f.read().splitlines()
 
     start, level, title = None, 0, None
@@ -169,7 +178,7 @@ def extract(note, topic):
 
 def scene_args(spec, scene, out, extra):
     args = [sys.executable, os.path.join(HERE, "quick_video.py"),
-            "--text", scene["text"],
+            "--text=" + scene["text"],                 # joined with =, so words starting with a dash are safe
             "--voice", scene.get("voice", spec.get("voice", "indian-male")),
             "--rate=" + scene.get("rate", spec.get("rate", "+0%")),
             "--caption-style", scene.get("caption_style", spec.get("caption_style", "clean")),
@@ -181,13 +190,13 @@ def scene_args(spec, scene, out, extra):
     if scene.get("image"):
         args += ["--image", scene["image"]]
     if scene.get("caption"):
-        args += ["--caption", scene["caption"]]
+        args += ["--caption=" + scene["caption"]]
     return args + extra
 
 
 def run(args):
     env = dict(os.environ, PYTHONUTF8="1")
-    done = subprocess.run(args, capture_output=True, text=True, encoding="utf-8", env=env)
+    done = subprocess.run(args, capture_output=True, text=True, encoding="utf-8", errors="replace", env=env)
     if done.returncode != 0:
         raise RuntimeError((done.stderr or done.stdout)[-1200:])
     return done.stdout
@@ -211,7 +220,7 @@ def shift_srt(path, offset, first_number):
 
 
 def build(spec_path, out, preview, workers):
-    with open(spec_path, encoding="utf-8") as f:
+    with open(spec_path, encoding="utf-8-sig") as f:
         spec = json.load(f)
     scenes = spec.get("scenes") or []
     if not scenes:
@@ -262,7 +271,7 @@ def build(spec_path, out, preview, workers):
         done = subprocess.run(
             [ffmpeg, "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", "list.txt",
              "-c", "copy", "-movflags", "+faststart", out],
-            cwd=work, capture_output=True, text=True)
+            cwd=work, capture_output=True, text=True, encoding="utf-8", errors="replace")
         if done.returncode != 0:
             sys.exit("Joining the scenes failed:\n" + done.stderr[-1200:])
         srt_out = os.path.splitext(out)[0] + ".srt"
@@ -275,6 +284,7 @@ def build(spec_path, out, preview, workers):
 
 
 def main():
+    voice_tool.utf8_output()
     p = argparse.ArgumentParser(description="Note to video: extract a topic, then build scenes into an MP4.")
     sub = p.add_subparsers(dest="cmd", required=True)
     e = sub.add_parser("extract", help="read one topic out of a note")

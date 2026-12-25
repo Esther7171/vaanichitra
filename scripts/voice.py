@@ -7,7 +7,8 @@ Usage:
   python voice.py --voice indian-male --rate=-10% --text "Hello" --out slow.mp3
 
 Needs: pip install edge-tts. The text is sent to Microsoft to be spoken.
-Names starting with kokoro- run on this PC instead and send nothing out.
+Names starting with kokoro- run on this PC instead and send nothing out. Their two model
+files are looked for in the folder named by VAANICHITRA_MODELS, then in ../models.
 """
 import argparse
 import asyncio
@@ -60,6 +61,10 @@ KOKORO = {
     "kokoro-american-male": ("am_michael", "en-us"),
     "kokoro-british-female": ("bf_emma", "en-gb"),
     "kokoro-british-male": ("bm_george", "en-gb"),
+    "kokoro-british-male-2": ("bm_lewis", "en-gb"),
+    # Naturally low voices. Add --deep (or "voice_fx": "deep" in a reel) for a heavier, storyteller sound.
+    "kokoro-deep-male": ("am_onyx", "en-us"),
+    "kokoro-deep-male-2": ("am_fenrir", "en-us"),
     # Not official Kokoro languages: a Hindi voice reads the language's own sounds. Check by ear.
     "kokoro-bengali-female": ("hf_alpha", "bn"),
     "kokoro-bengali-male": ("hm_omega", "bn"),
@@ -71,6 +76,8 @@ KOKORO = {
     "kokoro-tamil-male": ("hm_psi", "ta"),
 }
 MODELS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "models")
+MODEL_FILES = ("kokoro-v1.0.onnx", "voices-v1.0.bin")
+MODEL_LINK = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1/"
 SENTENCE_END = re.compile(r"(?<=[\u0964.!?])\s+")
 
 
@@ -93,15 +100,38 @@ def stamp(seconds):
     return f"{ms // 3600000:02d}:{ms // 60000 % 60:02d}:{ms // 1000 % 60:02d},{ms % 1000:03d}"
 
 
+def utf8_output():
+    """Print any script safely, even where the terminal's own encoding cannot hold it."""
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
+
+
+def kokoro_files():
+    """The two Kokoro model files, or a clear message saying where to get them."""
+    own = os.environ.get("VAANICHITRA_MODELS")
+    folders = [os.path.expanduser(own)] if own else []
+    folders.append(MODELS)
+    for folder in folders:
+        paths = [os.path.join(folder, name) for name in MODEL_FILES]
+        if all(os.path.isfile(p) for p in paths):
+            return paths
+    sys.exit("Kokoro model files are missing. Looked in:\n  " + "\n  ".join(folders)
+             + "\nDownload both files into one of those folders, or set VAANICHITRA_MODELS to the folder they are in:\n  "
+             + "\n  ".join(MODEL_LINK + name for name in MODEL_FILES))
+
+
 def speak_kokoro(text, voice, rate, out, srt):
     """Speak on this PC. Each sentence is made on its own, so its caption time is exact."""
-    import numpy as np
-    import soundfile as sf
-    from kokoro_onnx import Kokoro
+    model, voices = kokoro_files()
+    try:
+        import numpy as np
+        import soundfile as sf
+        from kokoro_onnx import Kokoro
+    except ImportError as err:
+        sys.exit(f"The Kokoro voices need a package that is not installed ({err}). "
+                 "Run: pip install kokoro-onnx soundfile")
 
-    model, voices = os.path.join(MODELS, "kokoro-v1.0.onnx"), os.path.join(MODELS, "voices-v1.0.bin")
-    if not (os.path.isfile(model) and os.path.isfile(voices)):
-        sys.exit(f"Kokoro model files are missing from {MODELS}.")
     _, name, lang = voice.split(":")
     speed = 1.0 + float(rate.strip("%")) / 100
     engine = Kokoro(model, voices)
@@ -119,25 +149,60 @@ def speak_kokoro(text, voice, rate, out, srt):
                 f.write(f"{i + 1}\n{stamp(start)} --> {stamp(end)}\n{line}\n\n")
 
 
+def deepen(path, drop=0.91, hall=True):
+    """Make a finished voice file lower and heavier without changing its speed, with a soft hall around it.
+    drop is the pitch factor: 0.91 is about one and a half notes down. The file is replaced."""
+    import subprocess
+    import quick_video
+    ffmpeg = quick_video.find_tool("ffmpeg")
+    rate = int(subprocess.run([quick_video.find_tool("ffprobe"), "-v", "error", "-select_streams", "a:0",
+                               "-show_entries", "stream=sample_rate", "-of", "csv=p=0", path],
+                              capture_output=True, text=True, check=True).stdout.strip() or 24000)
+    chain = [f"asetrate={rate}*{drop}", "aresample=48000", f"atempo={1 / drop:.4f}",
+             "bass=g=5:f=110", "highshelf=g=-2:f=7000"]
+    if hall:
+        chain.append("aecho=0.8:0.5:60|140:0.18|0.10")
+    chain.append("alimiter=limit=0.9")
+    root, ext = os.path.splitext(path)
+    made = root + ".deep" + ext
+    subprocess.run([ffmpeg, "-y", "-v", "error", "-i", path, "-af", ",".join(chain), made], check=True)
+    os.replace(made, path)
+
+
 async def speak(text, voice, rate, pitch, out, srt):
     if voice.startswith("kokoro:"):
         return speak_kokoro(text, voice, rate, out, srt)
-    import edge_tts
+    try:
+        import aiohttp
+        import edge_tts
+        from edge_tts.exceptions import EdgeTTSException
+    except ImportError as err:
+        sys.exit(f"The online voices need a package that is not installed ({err}). Run: pip install edge-tts")
 
-    talk = edge_tts.Communicate(text, voice, rate=rate, pitch=pitch)
+    try:
+        talk = edge_tts.Communicate(text, voice, rate=rate, pitch=pitch)
+    except (TypeError, ValueError) as err:
+        sys.exit(f"The voice settings were not accepted: {err}")
     subs = edge_tts.SubMaker()
-    with open(out, "wb") as audio:
+    spoken = bytearray()                               # written only when complete, so a failure leaves no half file
+    try:
         async for chunk in talk.stream():
             if chunk["type"] == "audio":
-                audio.write(chunk["data"])
+                spoken += chunk["data"]
             elif chunk["type"] in ("WordBoundary", "SentenceBoundary"):
                 subs.feed(chunk)
+    except (aiohttp.ClientError, asyncio.TimeoutError, OSError, EdgeTTSException) as err:
+        sys.exit(f"The online voice service could not be used ({type(err).__name__}: {err}).\n"
+                 "Check the internet connection, or use a voice that runs on this PC, such as kokoro-american-female.")
+    with open(out, "wb") as audio:
+        audio.write(spoken)
     if srt:
         with open(srt, "w", encoding="utf-8") as f:
             f.write(subs.get_srt())
 
 
 def main():
+    utf8_output()
     p = argparse.ArgumentParser(description="Speak text in a chosen accent or language.")
     p.add_argument("--list", action="store_true", help="show the voice names")
     p.add_argument("--voice", default=DEFAULT)
@@ -147,6 +212,7 @@ def main():
     p.add_argument("--srt", help="also write subtitles to this .srt file")
     p.add_argument("--rate", default="+0%", help="speed, written as --rate=-10%% or --rate=+15%%")
     p.add_argument("--pitch", default="+0Hz", help="pitch, written as --pitch=-2Hz or --pitch=+3Hz")
+    p.add_argument("--deep", action="store_true", help="lower, heavier voice with a soft hall (good for stories)")
     a = p.parse_args()
 
     if a.list:
@@ -157,11 +223,13 @@ def main():
         return
     text = a.text
     if a.file:
-        with open(a.file, encoding="utf-8") as f:
+        with open(a.file, encoding="utf-8-sig") as f:
             text = f.read()
     if not text or not text.strip():
         sys.exit("Give --text or --file.")
     asyncio.run(speak(text.strip(), resolve(a.voice), a.rate, a.pitch, a.out, a.srt))
+    if a.deep:
+        deepen(a.out)
     print(f"saved {a.out}" + (f" and {a.srt}" if a.srt else ""))
 
 

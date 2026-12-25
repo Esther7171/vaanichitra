@@ -1,0 +1,130 @@
+{
+ "fps": 60,
+ "format": "tall",
+ "voice": "kokoro-deep-male",
+ "voice_fx": "deep",
+ "rate": "-20%",
+ "narration": "Icarus laughed as he fell. For he knew, that to fall, means to once have soared.",
+ "narration_at": 0.45,
+ "music": "cinematic",
+ "music_seed": 3,
+ "music_level": 0.3,
+ "colors": {
+  "paper": "#F4F1EA",
+  "ink": "#07080C",
+  "accent": "#E0B36A"
+ },
+ "scenes": [
+  {
+   "type": "fall",
+   "length": 3.4,
+   "images": [
+    "gowy-sky.jpg",
+    "icarus-figure.png"
+   ],
+   "caption": "Icarus *laughed* as he fell,",
+   "caption_at": 0.5,
+   "caption_span": 1.9,
+   "caption_y": 0.8
+  },
+  {
+   "type": "film",
+   "length": 4.5,
+   "images": [
+    "vandyck.jpg"
+   ],
+   "from": [
+    0.56,
+    0.5,
+    1.1
+   ],
+   "to": [
+    0.6,
+    0.27,
+    1.5
+   ],
+   "subject": [
+    0.6,
+    0.42,
+    0.34,
+    0.4
+   ],
+   "rays": [
+    0.78,
+    0.02
+   ],
+   "particles": "embers",
+   "tint": "#FFB45E",
+   "caption": "for he knew that to fall means to once have *soared.*",
+   "caption_at": 0.7,
+   "caption_span": 2.9
+  },
+  {
+   "type": "film",
+   "length": 2.4,
+   "images": [
+    "bruegel.jpg"
+   ],
+   "from": [
+    0.35,
+    0.5,
+    1.0
+   ],
+   "to": [
+    0.86,
+    0.72,
+    2.7
+   ],
+   "particles": "dust",
+   "dark": 0.15,
+   "caption_y": 0.83,
+   "caption": "The world *never noticed.*",
+   "caption_at": 0.35,
+   "caption_span": 0.9
+  },
+  {
+   "type": "film",
+   "length": 2.6,
+   "images": [
+    "draper.jpg"
+   ],
+   "from": [
+    0.5,
+    0.62,
+    1.0
+   ],
+   "to": [
+    0.45,
+    0.42,
+    1.28
+   ],
+   "subject": [
+    0.42,
+    0.42,
+    0.3,
+    0.26
+   ],
+   "rays": [
+    0.85,
+    0.05
+   ],
+   "ray_power": 0.7,
+   "particles": "feathers",
+   "count": 12,
+   "caption": "But he *flew.*",
+   "caption_at": 0.5,
+   "caption_span": 0.7,
+   "caption_size": 96
+  },
+  {
+   "type": "endcard",
+   "length": 2.6,
+   "name": "VAANICHITRA",
+   "sub": "VOICE + PICTURE",
+   "line": "Made with Vaanichitra"
+  }
+ ],
+ "say_as": {
+  "Icarus": "Ikkerus"
+ }
+}

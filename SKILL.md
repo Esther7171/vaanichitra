@@ -1,6 +1,6 @@
 ---
 name: vaanichitra
-description: Vaanichitra (voice plus picture), one entry point for every video job. Use first whenever the user wants to make a video, an explainer from notes, a narrated film, a gaming montage or clip edit, a motion edit, shorts or reels, subtitles, voiceover, or to cut, join, convert or compress video. It picks the right installed tool, plans the script, splits work across agents, and keeps renders fast.
+description: Vaanichitra (voice plus picture), one entry point for every video job. Use first whenever the user wants to make a video, an animated ad or reel, an explainer from notes, a narrated film or story over paintings and photos, a gaming montage or clip edit, a motion edit, shorts or reels, subtitles, voiceover, or to cut, join, convert or compress video. It picks the right installed tool, plans the script, splits work across agents, and keeps renders fast.
 ---
 
 # Vaanichitra
@@ -13,9 +13,11 @@ The scripts in this skill cover quick clips, notes and animated reels. The other
 
 | The user wants | Use | Notes |
 | --- | --- | --- |
-| **Any ad, promo, reel or short (default style for all new videos)** | `scripts/reel.py` (section 11) | Fully animated. Use this by default. |
+| **Any ad, promo, reel or short (default style for all new videos)** | `scripts/reel.py` (section 11) | Fully animated, with music. Use this by default. |
+| Lesson or explainer from notes: flowcharts, tables, timelines, a cartoon teacher | `scripts/reel.py` study scenes (section 11) | Use `format: wide` for YouTube. |
+| A story, quote, myth or history piece over paintings or photos | `scripts/reel.py` film scenes (section 12) | Moving camera, particles, light, deep voice. |
 | A line or two spoken over one picture, any voice or Hindi | `scripts/quick_video.py` (section 7) | Seconds to make. |
-| Explainer or lesson from notes, with voice | `hyperframes` (HTML to video) | Fastest render. Default for explainers. |
+| Explainer built as a web page | `hyperframes` (HTML to video) | Separate skill, optional. |
 | Documentary style film, one moving camera over photos and maps | `cinematic-film` | Looks rich but renders slowly. Draft at 720p. |
 | Gaming montage, frag movie, beat sync, velocity edit, speed ramps | `editing-gameplay-montages` | Needs its Python setup (see section 5). |
 | Cut, trim, clean up, subtitle or grade real footage by talking | `video-use` | Cloud transcription only if an ElevenLabs key is set. Prefer local whisper. |
@@ -69,7 +71,7 @@ Rules that save tokens:
 
 ## 5. Setup notes
 
-- ffmpeg must be installed. The scripts look on PATH first, then in the winget install folder on Windows.
+- ffmpeg must be installed. The scripts look on PATH first, then in the usual install folders. Section 13 has the install command for each system.
 - On Windows, keep video projects out of synced folders such as OneDrive, and set `PYTHONUTF8=1` before running the scripts.
 - Known bug: ffmpeg 9.1 can hang when encoding mono AAC at 192k on long audio. The scripts use stereo.
 - The online voices come from `edge-tts`. Text goes to Microsoft to be spoken, so do not voice private text with them. The Kokoro voices run on the PC and send nothing out.
@@ -105,7 +107,8 @@ python scripts/voice.py --voice british-male --rate=-10% --text "Hello" --out li
 | --- | --- |
 | `kokoro-hindi-female`, `kokoro-hindi-male` (also `-female-2`, `-male-2`) | Default for Hindi |
 | `kokoro-american-female`, `kokoro-american-male` | Default for English |
-| `kokoro-british-female`, `kokoro-british-male` | British English |
+| `kokoro-british-female`, `kokoro-british-male` (also `-male-2`) | British English |
+| `kokoro-deep-male`, `kokoro-deep-male-2` | Low American voices for stories. Add `--deep` (or `"voice_fx": "deep"` in a reel) for a heavier sound. |
 | `kokoro-bengali-*`, `kokoro-marathi-*`, `kokoro-gujarati-*`, `kokoro-tamil-*` (`-female` or `-male`) | Experimental: a Hindi voice reading that language. Check by ear. |
 
 Use the Microsoft names in the table above only for an Indian English accent, for Telugu, Kannada, Malayalam and Urdu, or if Kokoro fails. Kokoro captions are timed per sentence. `--pitch` has no effect on Kokoro.
@@ -225,40 +228,122 @@ Keep captions to two lines. `big` and long Tamil or Malayalam lines can run to t
 
 Measured on a laptop: a 10 second, two scene 1080p video builds in about 10 seconds.
 
-## 11. Animated reel (the default look)
+## 11. The reel engine (the default look)
 
-Every new ad, promo, reel or short is animated unless the user asks for something plain. A still picture with a voice is not an ad.
+Every new video is animated unless the user asks for something plain. A still picture with a voice is not a video.
 
-`scripts/reel.py` draws every frame itself, 1080x1920:
-- cards that pop, fan out, slide in and float, each with a soft shadow
-- headlines that rise in word by word with an accent bar
-- a large faint line of text drifting across the background
-- bar wipes and push transitions between scenes
-- whoosh, pop and thump sound effects under the voice
-- a brand card (name letter by letter) and a contact card with a pulsing button
+`scripts/reel.py` draws every frame itself. One spec file (JSON) describes the whole video: voice, music, colours and a list of scenes.
 
 ```
-python scripts/reel.py --spec ad.json --stills storyboard.png     (check first, takes seconds)
-python scripts/reel.py --spec ad.json --out ad.mp4
+python scripts/reel.py --spec video.json --stills storyboard.png   (one frame per scene, takes seconds)
+python scripts/reel.py --spec video.json --draft --out draft.mp4   (half size, quick, to judge motion)
+python scripts/reel.py --spec video.json --out video.mp4
 ```
 
-Scene types: `hook` (fast cuts through many pictures, then lands on the last), `fan` (3 cards spread), `strips` (3 tall pictures slide in), `card` (1 big picture), `grid` (4 pictures pop in), `brand`, `cta`. Each takes `images`, `kicker`, `headline`, `marquee` and `say`. The file's header shows a full example.
+**Whole-video keys**
 
-How to write one:
-1. Read the source (catalog, note, site). Pull the real pictures out of it. Crop each to one product.
-2. Open with a `hook` that names what the viewer gains. End with `brand` then `cta`.
-3. One short headline per scene, 3 to 7 words. The voice line can be a little longer than the headline.
-4. Say only what the source says. No invented prices, materials or claims.
-5. Take colours from the source's own look: `colors.paper`, `colors.ink`, `colors.accent`.
-6. Always run `--stills` and look at it before the full render.
-7. For another language, copy the spec and translate `kicker`, `headline`, `marquee`, `say`, `line`, `note`. Keep the pictures and order.
+| Key | Meaning |
+| --- | --- |
+| `format` | `tall` (1080x1920, reels and shorts, default), `wide` (1920x1080, YouTube), `square`, `portrait` (1080x1350) or a size such as `1280x720`. Also `--format wide` on the command line. |
+| `fps` | 60 by default. 30 is fine for study videos and halves the render time. |
+| `voice`, `rate` | A voice name from section 6 and a speed such as `-10%`. |
+| `voice_fx` | `"deep"` makes the voice lower and heavier with a soft hall. Good for stories with `kokoro-deep-male`. |
+| `say_as` | Fix a name the voice reads wrongly: `{"Icarus": "Ikkerus"}` changes what is spoken, not what is shown. Offline voices read "Icarus" as "eye-car-us"; "Ikkerus" gives the right "ik-er-us". |
+| `narration`, `narration_at` | One voice line that runs across several scenes (see section 12). |
+| `music` | `upbeat`, `luxury`, `lofi`, `cinematic`, `festive` or `none` (default). Made in code, so there is no copyright to worry about. |
+| `music_file`, `music_start` | A real song instead: a sound file next to the spec, or a web address (needs `pip install yt-dlp`). Without `music_start` the strongest part of the song is found and used. `python scripts/song.py SONG --seconds 15 --list` shows the five strongest parts so the user can pick. The user chooses the song and is responsible for the right to post it: say once that copyrighted songs can get a post muted, then do what they ask. |
+| `music_level`, `music_seed`, `music_bpm` | Loudness under the voice (default 0.3), a different tune for each seed, and tempo. The music drops by itself while the voice speaks. |
+| `colors` | `paper` (light background), `ink` (dark text and dark cards), `accent`. |
+| `transition` | `auto` (bar sweeps and pushes) or `fade` (soft dissolve). Film scenes fade by default. Can also be set on one scene. |
 
-Limits today:
-- A 30 second reel at 60 fps takes about 8 to 11 minutes to render on a laptop. Say so before starting.
-- Hindi and other Indian scripts do not draw correctly yet (letters are not joined). English and Russian work. Fix the text drawing before promising a Hindi reel.
-- Vertical only. No music: tell the user to add a track in Instagram.
+**Every scene** takes `type`, and may take `say` (spoken line, sets the scene's length), `length` (seconds, if longer than the voice needs), `images` (paths next to the spec file; a video file works in card scenes and plays inside the card), `kicker`, `headline`, `marquee`.
 
-## 12. Safety rules
+**Ad scenes**
+
+| Type | Shows | Extra keys |
+| --- | --- | --- |
+| `hook` | Fast cuts through many pictures, lands on the last | |
+| `fan` | 3 cards spread like a hand of cards | |
+| `strips` | 3 tall pictures slide in | |
+| `card` | 1 big picture | |
+| `grid` | 4 pictures pop in | |
+| `compare` | Before and after with a wiping divider | `labels` |
+| `price` | Product with a swinging price tag | `price`, `old_price`, `badge` |
+| `quote` | Customer review, stars fill in | `quote`, `name`, `role`, `stars` |
+| `countdown` | 3, 2, 1 with a draining ring | `count`, `beat`, `after`, or `value` + `of` + `unit` |
+| `zoom` | Slow push in on a product with labelled details | `point`, `zoom`, `callouts` |
+| `punch` | One short line slammed in, text only | `highlight` |
+| `steps` | Up to 4 numbered steps | `steps` |
+| `stat` | A big number counting up | `value`, `prefix`, `suffix`, `caption`, `grouping` |
+| `brand` | Brand name letter by letter | `name`, `sub`, `line` |
+| `cta` | Contact card with a pulsing button | `pill`, `note` |
+
+**Study scenes** (for notes and lessons)
+
+| Type | Shows | Extra keys |
+| --- | --- | --- |
+| `title` | Chapter card | `number`, `label`, `title`, `sub` |
+| `bullets` | Points arriving one at a time | `heading`, `points`, `mark` |
+| `flow` | Flowchart: boxes pop in, arrows draw themselves | `heading`, `nodes`, `edges`, `direction` |
+| `table` | Rows revealed one by one | `heading`, `columns`, `rows` |
+| `timeline` | Dated events along a line | `heading`, `events` |
+| `define` | Dictionary card for a term | `term`, `kind`, `meaning`, `example` |
+| `teacher` | A cartoon teacher who blinks, talks and points at a board | `heading`, `points`, `images`, `side`, `skin`, `hair`, `shirt` |
+
+Study items appear evenly across the scene. Give `at` (a list of seconds) to land each one on the narrator's word.
+
+**Film scenes** are in section 12.
+
+The full list of keys for each group is at the top of `scripts/reelkit/scenes_extra.py`, `scenes_study.py` and `scenes_film.py`. Read the one you need before writing a spec. `examples/ad.json` and `examples/icarus/icarus.json` are complete working specs.
+
+How to write an ad:
+1. Read the source (catalog, note, site). Pull the real pictures out of it. `python scripts/cutout.py photo.jpg --out cut --bg paper --shadow` cleans a product photo on a plain backdrop.
+2. `python scripts/brandkit.py catalog.pdf --out brand.json` (or a logo image, or a web address) suggests `colors` that match the brand.
+3. Open with a `hook` or `punch` that names what the viewer gains. End with `brand` then `cta`.
+4. One short headline per scene, 3 to 7 words. The voice line can be a little longer.
+5. Say only what the source says. No invented prices, materials, reviews or claims.
+6. Always run `--stills` and look at the sheet before the full render. Then a `--draft` if the motion matters.
+7. For another language, copy the spec and translate the words. Keep the pictures and order. Hindi, Bengali, Gujarati, Tamil, Punjabi, Urdu and Russian text draw correctly; ask a native reader to check Telugu, Kannada and Malayalam.
+
+Speed: about 1.5 minutes for a 30 second reel at 1080p and 60 fps on an 8 core laptop. Film scenes are heavier. Tell the user an honest estimate, and use `--draft` first.
+
+## 12. Film scenes (paintings, photos, stories)
+
+For a story, a quote, a history or myth piece, or any video where pictures should feel alive. A slow zoom on a still is not enough: every film scene has layers that move.
+
+| Type | Shows | Keys |
+| --- | --- | --- |
+| `film` | One picture, full frame, slow camera move, living layers | `from`, `to` (camera: `[x, y, zoom]`), `subject` (oval round the main figure, for depth), `particles` (`feathers`, `embers`, `dust`), `rays` (`[x, y]` of the light), `tint`, `dark` |
+| `fall` | A cut-out figure falling through a rushing sky | `images`: `[sky, figure.png]` |
+| `endcard` | Dark closing card with a name | `name`, `sub`, `line` |
+
+All three take `caption`: words that appear one by one. Put `*stars*` round the words to colour with the accent. `caption_at` and `caption_span` time them to the voice.
+
+How to make one:
+1. **Pictures.** Use the user's own, or works that are free to use: old paintings and photos in the public domain (Wikimedia Commons states the licence for each file). Check the licence of every picture and write the credits in a text file next to the spec. Never use a picture whose licence is unknown.
+2. **Look at each picture** before placing the camera. Choose `from` and `to` so the move tells something: start wide and end on the detail that matters.
+3. **Lift a figure out** when it should move by itself:
+   `python scripts/cutfigure.py grid painting.jpg --out grid.png`, read the grid, then
+   `python scripts/cutfigure.py cut painting.jpg --outline "x,y x,y ..." --trim --figure figure.png --background sky.jpg`.
+   Look at the result on a coloured background and fix the outline if needed.
+4. **Voice.** Put the whole line in `narration`. Run `--stills` once: it prints when the narration ends and where its pauses are. Set each scene's `length` so the cuts fall inside the pauses, and set `caption_at` and `caption_span` to match.
+5. **Sound.** `music: "cinematic"` suits most stories. A `fall` scene adds wind by itself.
+6. `--stills`, then `--draft`, then the full render.
+
+`examples/icarus/` is a finished film made this way.
+
+## 13. Setting up after a fresh clone
+
+Run these checks the first time, and tell the user what is missing in one short list:
+
+1. `python --version` (3.10 or newer) and `pip install -r requirements.txt`.
+2. ffmpeg: `winget install Gyan.FFmpeg` on Windows, `brew install ffmpeg-full` on macOS (the plain `ffmpeg` formula cannot draw captions), `sudo apt install ffmpeg` on Linux. Linux also needs `libegl1 libgl1 libfontconfig1`, and `fonts-noto-core` for Indian scripts.
+3. Kokoro voice models (about 350 MB, optional but preferred): ask before downloading. The two links are in the README. Put them in `models/` or point `VAANICHITRA_MODELS` at their folder. Without them, use the online voices.
+4. Prove it works: `python scripts/reel.py --spec examples/ad.json --stills test.png`, and look at the sheet.
+
+`python -m pytest` runs the tests (needs `pip install -r requirements-dev.txt`).
+
+## 14. Safety rules
 
 - Never install a new video tool, plugin or model without checking it first and telling the user.
 - Never send the user's footage or audio to a cloud service unless they said yes for that service.

@@ -21,12 +21,14 @@ BADGE = (255, 196, 0)
 
 
 def badge_font(size):
-    for name in ("segoeuib.ttf", "arialbd.ttf", "DejaVuSans-Bold.ttf"):
+    # Windows, macOS, then the usual Linux fonts. Pillow searches each system's font folders by file name.
+    for name in ("segoeuib.ttf", "arialbd.ttf", "Arial Bold.ttf", "DejaVuSans-Bold.ttf",
+                 "LiberationSans-Bold.ttf", "NotoSans-Bold.ttf"):
         try:
             return ImageFont.truetype(name, size)
         except OSError:
             pass
-    return ImageFont.load_default()
+    return ImageFont.load_default(size)
 
 
 def build(stills, out, columns=0, cell_height=0):

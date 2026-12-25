@@ -1,0 +1,63 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: ${{ matrix.os }}, Python ${{ matrix.python }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        python: ["3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+
+      # The three libraries are what skia-python needs. The Noto fonts give Hindi letters a font.
+      - name: Install ffmpeg, libraries and fonts (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg libegl1 libgl1 libfontconfig1 fonts-noto-core fonts-noto
+
+      # Homebrew's plain ffmpeg has no libass, so it cannot draw captions. ffmpeg-full has it, but is kept off PATH.
+      - name: Install ffmpeg (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          brew install ffmpeg-full
+          echo "$(brew --prefix ffmpeg-full)/bin" >> "$GITHUB_PATH"
+
+      - name: Install ffmpeg (Windows)
+        if: runner.os == 'Windows'
+        run: choco install ffmpeg --no-progress -y
+
+      - name: Install Python packages
+        run: python -m pip install -r requirements.txt -r requirements-dev.txt
+
+      # The tests skip when ffmpeg is missing, so check here that it is there and can draw captions.
+      - name: Check ffmpeg
+        shell: bash
+        run: |
+          ffprobe -version | head -n 1
+          ffmpeg -hide_banner -filters > filters.txt
+          grep -w subtitles filters.txt
+
+      - name: Run the tests
+        run: python -m pytest tests -v -rs

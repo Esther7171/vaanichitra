@@ -50,22 +50,62 @@ STYLES = {
 SENTENCE_END = re.compile(r"(?<=[\u0964.!?])\s+")
 
 
+def tool_places():
+    """Folders where ffmpeg is often installed without being on PATH. Wildcards allowed."""
+    if sys.platform == "win32":
+        local = os.environ.get("LOCALAPPDATA", "")
+        programs = os.environ.get("ProgramFiles", "C:/Program Files")
+        return [
+            os.path.join(local, "Microsoft", "WinGet", "Links"),
+            os.path.join(local, "Microsoft", "WinGet", "Packages", "*FFmpeg*", "*", "bin"),
+            os.path.join(programs, "WinGet", "Links"),
+            os.path.join(programs, "ffmpeg*", "bin"),
+            os.path.join(os.environ.get("ProgramData", "C:/ProgramData"), "chocolatey", "bin"),
+            os.path.join(os.path.expanduser("~"), "scoop", "shims"),
+            "C:/ffmpeg/bin",
+        ]
+    if sys.platform == "darwin":
+        # Homebrew keeps ffmpeg-full (the one that can draw captions) off PATH, so it is looked for by name.
+        return ["/opt/homebrew/opt/ffmpeg-full/bin", "/usr/local/opt/ffmpeg-full/bin",
+                "/opt/homebrew/bin", "/usr/local/bin", "/opt/local/bin"]
+    return ["/usr/bin", "/usr/local/bin", "/snap/bin", "/home/linuxbrew/.linuxbrew/bin",
+            os.path.expanduser("~/.local/bin")]
+
+
+def install_hint():
+    if sys.platform == "win32":
+        return "winget install Gyan.FFmpeg   (then open a new terminal)"
+    if sys.platform == "darwin":
+        return ("brew install ffmpeg-full   (the plain ffmpeg formula cannot draw captions)\n"
+                '  export PATH="$(brew --prefix ffmpeg-full)/bin:$PATH"')
+    return "sudo apt install ffmpeg   (or your system's own command: dnf, pacman, zypper)"
+
+
 def find_tool(name):
-    """Find ffmpeg or ffprobe on PATH, or in the winget install folder."""
+    """Find ffmpeg or ffprobe: on PATH first, then in the usual install folders of this system."""
     found = shutil.which(name)
     if found:
         return found
-    base = os.path.expandvars(r"%LOCALAPPDATA%\Microsoft\WinGet\Packages")
-    hits = glob.glob(os.path.join(base, "Gyan.FFmpeg*", "*", "bin", name + ".exe"))
-    if hits:
-        return hits[0]
-    sys.exit(f"{name} was not found. Install ffmpeg first.")
+    file = name + (".exe" if sys.platform == "win32" else "")
+    for place in tool_places():
+        hits = [x for x in glob.glob(os.path.join(place, file)) if os.path.isfile(x)]
+        if hits:
+            return max(hits, key=os.path.getmtime)     # the newest one if several versions are there
+    sys.exit(f"{name} was not found. Install ffmpeg first:\n  {install_hint()}")
+
+
+def ffmpeg_failed(message):
+    """Stop with ffmpeg's own words, and explain the one failure that is about how it was built."""
+    if "subtitles" in message and ("No such filter" in message or "Filter not found" in message):
+        sys.exit("This ffmpeg was built without caption support (libass). Use --no-captions, or install a full build:\n  "
+                 + install_hint())
+    sys.exit("ffmpeg failed:\n" + message[-1500:])
 
 
 def audio_seconds(ffprobe, path):
     out = subprocess.run(
         [ffprobe, "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", path],
-        capture_output=True, text=True, check=True,
+        capture_output=True, text=True, encoding="utf-8", errors="replace", check=True,
     ).stdout.strip()
     return float(out)
 
@@ -90,9 +130,31 @@ def write_even_srt(path, lines, start, end):
             at += span
 
 
+# First and last letter of each script, then its font on macOS and on Linux (the Noto fonts).
+SCRIPT_FONTS = (
+    ("\u0900", "\u097F", "Kohinoor Devanagari", "Noto Sans Devanagari"),      # Hindi, Marathi
+    ("\u0980", "\u09FF", "Kohinoor Bangla", "Noto Sans Bengali"),
+    ("\u0A00", "\u0A7F", "Gurmukhi MN", "Noto Sans Gurmukhi"),
+    ("\u0A80", "\u0AFF", "Kohinoor Gujarati", "Noto Sans Gujarati"),
+    ("\u0B00", "\u0B7F", "Oriya MN", "Noto Sans Oriya"),
+    ("\u0B80", "\u0BFF", "Tamil MN", "Noto Sans Tamil"),
+    ("\u0C00", "\u0C7F", "Kohinoor Telugu", "Noto Sans Telugu"),
+    ("\u0C80", "\u0CFF", "Kannada MN", "Noto Sans Kannada"),
+    ("\u0D00", "\u0D7F", "Malayalam MN", "Noto Sans Malayalam"),
+    ("\u0600", "\u06FF", "Geeza Pro", "Noto Sans Arabic"),                    # Urdu
+)
+
+
 def caption_font(text):
-    """Indian scripts need Nirmala UI. Everything else, Urdu included, is in Segoe UI."""
-    return "Nirmala UI" if re.search(r"[\u0900-\u0D7F]", text) else "Segoe UI"
+    """The caption font for this text on this system. If it is not installed, libass picks another by itself."""
+    if sys.platform == "win32":
+        # Indian scripts need Nirmala UI. Everything else, Urdu included, is in Segoe UI.
+        return "Nirmala UI" if re.search(r"[\u0900-\u0D7F]", text) else "Segoe UI"
+    mac = sys.platform == "darwin"
+    for first, last, mac_font, linux_font in SCRIPT_FONTS:
+        if any(first <= ch <= last and ch not in "\u0964\u0965" for ch in text):   # the danda is shared by all
+            return mac_font if mac else linux_font
+    return "Helvetica Neue" if mac else "Noto Sans"
 
 
 def run_all_modes():
@@ -116,6 +178,7 @@ def run_all_modes():
 
 
 def main():
+    voice_tool.utf8_output()
     p = argparse.ArgumentParser(description="Make a short narrated video from text.")
     p.add_argument("--text")
     p.add_argument("--file", help="UTF-8 text file to read instead of --text")
@@ -147,7 +210,7 @@ def main():
 
     text = a.text
     if a.file:
-        with open(a.file, encoding="utf-8") as f:
+        with open(a.file, encoding="utf-8-sig") as f:
             text = f.read()
     if not text or not text.strip():
         sys.exit("Give --text or --file.")
@@ -224,9 +287,9 @@ def main():
                 shot = subprocess.run(
                     [ffmpeg, "-y", "-v", "error", *inputs, "-filter_complex", graph, "-map", "[v]",
                      "-ss", str(i * 2 + 1), "-frames:v", "1", still],
-                    cwd=work, capture_output=True, text=True)
+                    cwd=work, capture_output=True, text=True, encoding="utf-8", errors="replace")
                 if shot.returncode != 0:
-                    sys.exit("ffmpeg failed:\n" + shot.stderr[-1500:])
+                    ffmpeg_failed(shot.stderr)
                 stills.append(still)
             if a.preview:
                 sheet = os.path.abspath(a.preview)
@@ -241,9 +304,9 @@ def main():
                "-af", "apad=pad_dur=0.6", "-t", f"{length:.2f}",
                "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", "-r", str(a.fps),
                "-c:a", "aac", "-ac", "2", "-ar", "48000", "-b:a", "128k", "-movflags", "+faststart", out]
-        done = subprocess.run(cmd, cwd=work, capture_output=True, text=True)
+        done = subprocess.run(cmd, cwd=work, capture_output=True, text=True, encoding="utf-8", errors="replace")
         if done.returncode != 0:
-            sys.exit("ffmpeg failed:\n" + done.stderr[-1500:])
+            ffmpeg_failed(done.stderr)
         if a.srt_out:
             shutil.copyfile(srt, os.path.abspath(a.srt_out))
 

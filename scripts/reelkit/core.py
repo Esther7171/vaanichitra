@@ -5,7 +5,8 @@ import os
 import numpy as np
 import skia
 
-W, H = 1080, 1920
+# Frame size. Set REELKIT_SIZE=1920x1080 before import for a wide video.
+W, H = (int(n) for n in os.environ.get("REELKIT_SIZE", "1080x1920").lower().split("x"))
 RATE = 48000          # sound samples per second
 SWAP = 0.5            # seconds a transition takes
 VOICE_IN = 0.35       # the voice waits this long after a scene starts
