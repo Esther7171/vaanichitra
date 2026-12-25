@@ -1,0 +1,25 @@
+{
+  "fps": 60,
+  "voice": "kokoro-american-female",
+  "brand": "YOUR BRAND",
+  "colors": {"paper": "#F4F1EA", "ink": "#14213D", "accent": "#B8935A"},
+  "scenes": [
+    {"type": "hook", "images": ["photos/a.jpg", "photos/b.jpg", "photos/c.jpg", "photos/d.jpg"],
+     "kicker": "NEW THIS SEASON", "headline": "Something your customers have not seen.", "marquee": "NEW COLLECTION",
+     "say": "Want something your customers have not seen before?"},
+    {"type": "fan", "images": ["photos/a.jpg", "photos/b.jpg", "photos/c.jpg"],
+     "kicker": "01  JACKETS", "headline": "Colours that stand out.", "marquee": "JACKETS",
+     "say": "Jackets in colours that stand out."},
+    {"type": "strips", "images": ["photos/e.jpg", "photos/f.jpg", "photos/g.jpg"],
+     "kicker": "02  DRESSES", "headline": "Made to be noticed.", "marquee": "DRESSES",
+     "say": "Dresses made to be noticed."},
+    {"type": "grid", "images": ["photos/h.jpg", "photos/i.jpg", "photos/j.jpg", "photos/k.jpg"],
+     "kicker": "03  BAGS", "headline": "From classic to statement.", "marquee": "BAGS",
+     "say": "And bags, from classic to statement."},
+    {"type": "brand", "name": "YOUR BRAND", "sub": "TAGLINE", "line": "City, Country",
+     "say": "Your Brand. City, Country."},
+    {"type": "cta", "images": ["photos/a.jpg", "photos/b.jpg", "photos/c.jpg"],
+     "headline": "Orders are open.", "pill": "Message us today", "note": "Prices on request",
+     "say": "Orders are open. Message us today."}
+  ]
+}

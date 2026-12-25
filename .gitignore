@@ -1,0 +1,10 @@
+# Kokoro model files are large. Download them, do not commit them.
+models/
+__pycache__/
+*.pyc
+# Rendered output and working files
+*.mp4
+*.mp3
+*.wav
+*.srt
+out/
