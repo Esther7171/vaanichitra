@@ -257,7 +257,7 @@ def register(name, draw, min_length=2.6, dark=False):
 
 
 # Extra scene files add themselves here if they are present.
-for _extra in ("scenes_extra", "scenes_study", "scenes_film", "scenes_paper", "scenes_toon"):
+for _extra in ("scenes_extra", "scenes_study", "scenes_film", "scenes_toon"):
     try:
         __import__(f"{__package__}.{_extra}")
     except ModuleNotFoundError as err:

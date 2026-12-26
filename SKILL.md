@@ -332,6 +332,13 @@ How to make one:
 
 `examples/icarus/` is a finished film made this way.
 
+**Drawn animation.** When the user wants a real cartoon and not pictures ("animate it", "like a cartoon", "not an image"), nothing in a spec will do it alone: the scenes have to be drawn in code. `scripts/reelkit/scenes_toon.py` is the worked example: four scene types (`toon_fly`, `toon_burn`, `toon_fall`, `toon_sea`) that tell the Icarus story with a figure rig, flapping wings, fire, smoke, clouds and sea, in an engraving look, used by `examples/icarus-toon/icarus.json`. For a new story, read that file, then write a new scene file the same way and add its name to the list at the bottom of `scenes.py`:
+- A scene is `draw(canvas, scene, t, spec)` and must depend only on `t`, because frames are drawn in any order by several processes. No random state: use a hash of indexes.
+- Build the character as joints whose angles are functions of time, with hair, cloth and feathers that lag behind.
+- Draw vector shapes. Full-frame gradient fills, add-blend layers, blurs and large turned bitmaps are slow: cache them as sprites or draw them small and stretch.
+- Check contact sheets of many moments, including several frames in a row of each motion, before the full render. Say honestly how close the look is to what the user asked for.
+- Expect this to take much longer than a spec-only video. Tell the user so at the start.
+
 ## 13. Setting up after a fresh clone
 
 Run these checks the first time, and tell the user what is missing in one short list:

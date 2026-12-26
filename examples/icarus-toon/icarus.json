@@ -1,0 +1,24 @@
+{
+  "fps": 60,
+  "voice": "kokoro-deep-male",
+  "voice_fx": "deep",
+  "rate": "-20%",
+  "music": "cinematic",
+  "music_level": 0.3,
+  "narration": "Icarus laughed as he fell, for he knew that to fall means to once have soared.",
+  "narration_at": 6.6,
+  "say_as": {"Icarus": "Ikkerus"},
+  "colors": {"paper": "#F4F1EA", "ink": "#0B0A10", "accent": "#F2B64A"},
+  "scenes": [
+    {"type": "toon_fly", "length": 3.2, "transition": "fade"},
+    {"type": "toon_burn", "length": 3.0, "transition": "fade"},
+    {"type": "toon_fall", "length": 3.8, "transition": "fade",
+     "captions": [
+       {"text": "*Icarus laughed* as he fell,", "at": 0.4, "span": 1.4, "out": 2.0, "y": 0.8},
+       {"text": "for he knew that to *fall* means", "at": 2.15, "span": 1.4, "y": 0.8}
+     ]},
+    {"type": "toon_sea", "length": 4.2, "transition": "fade", "splash_at": 1.5,
+     "captions": [{"text": "to once have *soared.*", "at": 0.15, "span": 1.1, "y": 0.3, "size": 92}],
+     "end_line": "Made with Vaanichitra", "end_at": 2.6}
+  ]
+}

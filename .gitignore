@@ -9,3 +9,5 @@ __pycache__/
 *.srt
 out/
 .pytest_cache/
+# The README demo is kept on purpose
+!assets/icarus-demo.mp4

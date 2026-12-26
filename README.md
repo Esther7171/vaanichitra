@@ -4,9 +4,11 @@
 
 You describe the video in plain words. Claude writes the script, shows you a storyboard, then renders the MP4 on your own computer. Nothing is uploaded.
 
-![Demo: a short film about Icarus made with Vaanichitra](assets/demo.gif)
+<p align="center">
+  <img src="assets/demo.gif" alt="Demo: Icarus flies toward the sun, his wings burn and he falls" width="300">
+</p>
 
-The demo above is `examples/icarus/`: five public domain paintings, a narrator, music made in code, and one spec file.
+The demo is `examples/icarus-toon/icarus.json`: a 15 second film where every frame is drawn in code. No photos, no stock footage, no video editor. [Watch it with sound](assets/icarus-demo.mp4): the narrator and the music are made by the skill too.
 
 ## What it makes
 
@@ -14,13 +16,14 @@ The demo above is `examples/icarus/`: five public domain paintings, a narrator, 
 | --- | --- |
 | "Make an ad reel from this catalog" | An animated reel: cards that pop and fan out, price tags, reviews, countdowns, headlines that rise in word by word, music, a brand card and a contact button |
 | "Make a lesson video from this note" | Flowcharts whose arrows draw themselves, tables, timelines, definition cards and a cartoon teacher who talks and points |
-| "Make a short film about Icarus from old paintings" | A moving camera over each painting, a figure lifted out and falling through the sky, feathers, sun rays, a deep narrator and soft music |
+| "Make a short animated film about Icarus" | A drawn cartoon in an old engraving look: he flies, his wings burn, he falls, with a deep narrator and soft music |
+| "Make a film from these old paintings" | A moving camera over each painting, a figure lifted out and falling through the sky, feathers, sun rays |
 | "Make a clip saying this, in Hindi" | A short clip with voice, one picture and timed captions, in seconds |
 
 ## Features
 
 - **Animated engine.** Every frame is drawn in code, up to 60 fps. No templates and no video editor.
-- **25 scene types** for ads, lessons and films. The list is below.
+- **29 scene types** for ads, lessons, films and drawn animation. The list is below.
 - **Any shape.** Tall for Reels and Shorts, wide for YouTube, square, or any size you name.
 - **Storyboard first.** One picture per scene before any slow render, so you approve the look early. A half-size draft render shows the motion.
 - **Fast.** About a minute and a half for a 30 second, 1080p, 60 fps reel on an 8 core laptop. The frames are drawn by several processes at once.
@@ -76,8 +79,9 @@ python scripts/reel.py --spec examples/ad.json --draft --out draft.mp4
 python scripts/reel.py --spec examples/ad.json --out ad.mp4
 python scripts/reel.py --spec examples/ad.json --format wide --out ad-wide.mp4
 
-# The Icarus film
-python scripts/reel.py --spec examples/icarus/icarus.json --out icarus.mp4
+# The Icarus film from the demo, and a second one made from old paintings
+python scripts/reel.py --spec examples/icarus-toon/icarus.json --out icarus.mp4
+python scripts/reel.py --spec examples/icarus/icarus.json --out paintings.mp4
 
 # A quick clip: text, one picture, captions
 python scripts/quick_video.py --text "Hello from Vaanichitra." --voice kokoro-british-female --image photo.jpg --mode reel --out clip.mp4
@@ -101,12 +105,14 @@ python -m reelkit.music --style luxury --seconds 20 --out music.wav      (run in
 | Ads | `hook`, `fan`, `strips`, `card`, `grid`, `compare` (before and after), `price`, `quote` (review with stars), `countdown`, `zoom` (product details), `punch` (one line slammed in), `steps`, `stat` (number counting up), `brand`, `cta` |
 | Lessons | `title`, `bullets`, `flow` (flowchart), `table`, `timeline`, `define`, `teacher` |
 | Films | `film` (moving camera, depth, feathers, embers, dust, light rays), `fall` (a cut-out figure falling), `endcard` |
+| Drawn animation | `toon_fly`, `toon_burn`, `toon_fall`, `toon_sea`: a winged figure rig with fire, smoke, clouds and sea, all drawn as shapes |
 
-`SKILL.md` lists the keys of each. `examples/ad.json` and `examples/icarus/icarus.json` are complete working specs.
+`SKILL.md` lists the keys of each. `examples/ad.json`, `examples/icarus-toon/icarus.json` and `examples/icarus/icarus.json` are complete working specs.
 
 ## Limits
 
-- Film scenes are heavier to draw than ad scenes, so they render more slowly.
+- Film scenes over paintings are heavier to draw than the other scenes, so they render more slowly.
+- The drawn animation scenes tell one story (a winged figure that flies, burns and falls). A new story needs new scenes drawn in code, which Claude can do but which takes longer than filling in a spec.
 - The music is simple and made by code. Nobody has tuned it by ear on every seed, so listen before you post.
 - Telugu, Kannada and Malayalam text is shaped, but has not been checked by a native reader.
 - `cutout.py` works on plain backdrops and leaves a busy photo unchanged. `cutfigure.py` needs a rough outline from you or from Claude.
