@@ -5,10 +5,14 @@
 You describe the video in plain words. Claude writes the script, shows you a storyboard, then renders the MP4 on your own computer. Nothing is uploaded.
 
 <p align="center">
-  <img src="assets/demo.gif" alt="Demo: Icarus flies toward the sun, his wings burn and he falls" width="300">
+  <a href="https://github.com/Esther7171/vaanichitra/blob/main/assets/icarus-demo.mp4">
+    <img src="assets/demo.gif" alt="Demo: Icarus flies toward the sun, his wings burn and he falls" width="300">
+  </a>
+  <br>
+  <b><a href="https://github.com/Esther7171/vaanichitra/blob/main/assets/icarus-demo.mp4">▶ Watch the full video with sound</a></b>
 </p>
 
-The demo is `examples/icarus-toon/icarus.json`: a 15 second film where every frame is drawn in code. No photos, no stock footage, no video editor. [Watch it with sound](assets/icarus-demo.mp4): the narrator and the music are made by the skill too.
+The demo is `examples/icarus-toon/icarus.json`: a 15 second film where every frame is drawn in code. No photos, no stock footage, no video editor. The narrator and the music are made by the skill too.
 
 ## What it makes
 
