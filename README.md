@@ -126,7 +126,7 @@ python -m reelkit.music --style luxury --seconds 20 --out music.wav      (run in
 - `cutout.py` works on plain backdrops and leaves a busy photo unchanged. `cutfigure.py` needs a rough outline from you or from Claude.
 - The online voices send your text to Microsoft's speech service. Use the Kokoro voices for private text.
 - Kokoro has no Russian and no Indian languages other than Hindi. The Bengali, Marathi, Gujarati and Tamil Kokoro names are an experiment that reads those languages with a Hindi voice.
-- Tested on Windows 11 only so far. The checks for macOS and Linux are written but have not passed on GitHub yet.
+- Made and used on Windows 11. The automatic tests also pass on macOS and Linux, but nobody has made a full video with voice on those systems yet.
 
 ## Built with
 
