@@ -4,6 +4,10 @@
 
 You describe the video in plain words. Claude writes the script, shows you a storyboard, then renders the MP4 on your own computer. Nothing is uploaded.
 
+<div align="center">
+  <video src="https://github.com/Esther7171/vaanichitra/raw/main/assets/icarus-demo.mp4" width="320" controls muted loop></video>
+</div>
+
 <p align="center">
   <a href="https://github.com/Esther7171/vaanichitra/blob/main/assets/icarus-demo.mp4">
     <img src="assets/demo.gif" alt="Demo: Icarus flies toward the sun, his wings burn and he falls" width="300">
